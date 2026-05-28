@@ -4,8 +4,9 @@ import type React from 'react';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import { sizeToGrid } from '@/components/bento/sizes';
-import { api } from '@/trpc/react';
 import type { BentoSchema } from '@/types';
+import { api } from '@convex/_generated/api';
+import { useMutation, useQuery } from 'convex/react';
 import { useParams } from 'next/navigation';
 import { useCallback, useMemo, useRef } from 'react';
 import {
@@ -77,13 +78,9 @@ export default function BentoLayout({
 
   const { preview } = usePreview();
   const { pushSnapshot } = useBentoHistory();
-  const { data: profileLink } = api.profileLink.getByLink.useQuery(
-    { link },
-    { staleTime: 60_000 }
-  );
+  const profileLink = useQuery(api.links.getBySlug, { slug: link });
 
-  const { mutateAsync: updateBento } =
-    api.profileLink.updateBento.useMutation();
+  const updateBento = useMutation(api.links.updateBento);
 
   const hasDragged = useRef(false);
 
@@ -111,7 +108,7 @@ export default function BentoLayout({
       for (const { bento, smPos, mdPos } of updates) {
         chain = chain.then(() =>
           updateBento({
-            link: profileLink.link,
+            slug: profileLink.slug,
             bento: {
               ...bento,
               position: {

@@ -4,7 +4,8 @@ import LinkQRModal from '@/components/modals/link-qr-modal';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 import VerifiedBadge from '@/components/verified-badge';
-import { type RouterOutputs, api } from '@/trpc/react';
+import type { ProfileLink } from '@/lib/convex-types';
+import { api } from '@convex/_generated/api';
 import Highlight from '@tiptap/extension-highlight';
 import TiptapLink from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -12,6 +13,7 @@ import { Color, TextStyle } from '@tiptap/extension-text-style';
 import TiptapUnderline from '@tiptap/extension-underline';
 import { EditorContent, type Extension, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { useMutation, useQuery } from 'convex/react';
 import {
   Eye,
   Monitor,
@@ -42,24 +44,19 @@ const extensions = [
   Highlight.configure({ multicolor: true }),
 ] as Extension[];
 
-type ProfileLinkData = NonNullable<RouterOutputs['profileLink']['getByLink']>;
-
 export default function ProfileLinkHeader({
   profileLink: initialData,
-}: { profileLink: ProfileLinkData }) {
+}: { profileLink: ProfileLink }) {
   const { link } = useParams<{ link: string }>();
 
-  const { data: profileLink } = api.profileLink.getByLink.useQuery(
-    { link },
-    { initialData, staleTime: 60_000 }
-  );
+  const profileLink =
+    useQuery(api.links.getBySlug, { slug: link }) ?? initialData;
 
   const [name, setName] = useState(profileLink?.name);
   const [bio, setBio] = useState(profileLink?.bio);
   const [saving, startSaving] = useTransition();
 
-  const { mutateAsync: updateProfileLink } =
-    api.profileLink.update.useMutation();
+  const updateProfileLink = useMutation(api.links.update);
 
   useEffect(() => {
     if (!profileLink?.isOwner) {
@@ -69,7 +66,7 @@ export default function ProfileLinkHeader({
     const timer = setTimeout(() => {
       startSaving(async () => {
         await updateProfileLink({
-          id: profileLink.id,
+          slug: link,
           name,
           bio: bio ?? undefined,
         });
@@ -77,7 +74,7 @@ export default function ProfileLinkHeader({
     }, 800);
 
     return () => clearTimeout(timer);
-  }, [name, bio, updateProfileLink, profileLink]);
+  }, [name, bio, updateProfileLink, profileLink, link]);
 
   const { preview, setPreview, viewport, setViewport } = usePreview();
 
@@ -151,7 +148,7 @@ export default function ProfileLinkHeader({
                   disabled={saving}
                   onClick={() => {
                     navigator.clipboard
-                      .writeText(`https://openbio.app/${profileLink.link}`)
+                      .writeText(`https://openbio.app/${profileLink.slug}`)
                       .then(() => {
                         toast({
                           title: 'Copied to clipboard!',
@@ -180,7 +177,7 @@ export default function ProfileLinkHeader({
               variant="outline"
               size="sm"
               onClick={() => {
-                const url = `https://openbio.app/${profileLink.link}`;
+                const url = `https://openbio.app/${profileLink.slug}`;
                 if (navigator.share) {
                   navigator
                     .share({

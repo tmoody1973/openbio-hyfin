@@ -1,7 +1,8 @@
 'use client';
 
-import { api } from '@/trpc/react';
 import type { BentoSchema } from '@/types';
+import { api } from '@convex/_generated/api';
+import { useMutation, useQuery } from 'convex/react';
 import { useParams } from 'next/navigation';
 import {
   createContext,
@@ -36,11 +37,8 @@ export function BentoHistoryProvider({
   children: React.ReactNode;
 }) {
   const { link } = useParams<{ link: string }>();
-  const { data: profileLink } = api.profileLink.getByLink.useQuery(
-    { link },
-    { staleTime: 60_000 }
-  );
-  const utils = api.useUtils();
+  const profileLink = useQuery(api.links.getBySlug, { slug: link });
+  const setBento = useMutation(api.links.setBento);
 
   const pastRef = useRef<BentoSnapshot[]>([]);
   const futureRef = useRef<BentoSnapshot[]>([]);
@@ -61,14 +59,9 @@ export function BentoHistoryProvider({
 
   const applySnapshot = useCallback(
     (snapshot: BentoSnapshot) => {
-      utils.profileLink.getByLink.setData({ link }, (old) => {
-        if (!old) {
-          return old;
-        }
-        return { ...old, bento: snapshot };
-      });
+      setBento({ slug: link, bento: snapshot });
     },
-    [link, utils]
+    [link, setBento]
   );
 
   const undo = useCallback(() => {

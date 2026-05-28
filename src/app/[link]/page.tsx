@@ -5,7 +5,9 @@ import {
 } from '@/app/shared-metadata';
 import OnboardingTour from '@/components/onboarding-tour';
 import { Skeleton } from '@/components/ui/skeleton';
-import { api } from '@/trpc/server';
+import { auth } from '@clerk/nextjs/server';
+import { api } from '@convex/_generated/api';
+import { fetchQuery } from 'convex/nextjs';
 import { ArrowRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -25,8 +27,10 @@ type Props = {
   }>;
 };
 
-const getProfileLink = cache((link: string) => {
-  return api.profileLink.getByLink({ link });
+const getProfileLink = cache(async (link: string) => {
+  const { getToken } = await auth();
+  const token = (await getToken({ template: 'convex' })) ?? undefined;
+  return fetchQuery(api.links.getBySlug, { slug: link }, { token });
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -37,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = profileLink?.name ?? defaultMetadata.title;
   const description = (
     profileLink?.bio ??
-    `This is ${profileLink?.name ?? profileLink?.link}'s profile.`
+    `This is ${profileLink?.name ?? profileLink?.slug}'s profile.`
   ).replace(/<[^>]*>/g, '');
 
   return {
@@ -68,7 +72,7 @@ export default async function Page({ params }: Props) {
   }
 
   const bio = (profileLink.bio ?? '').replace(/<[^>]*>/g, '');
-  const profileUrl = `https://openbio.app/${profileLink.link}`;
+  const profileUrl = `https://openbio.app/${profileLink.slug}`;
 
   const jsonLd = {
     '@context': 'https://schema.org',

@@ -1,15 +1,15 @@
 'use client';
 
 import { toast } from '@/components/ui/use-toast';
+import type { ProfileLink } from '@/lib/convex-types';
 import { cn } from '@/lib/utils';
-import type { RouterOutputs } from '@/trpc/react';
 import { UploadCloud } from 'lucide-react';
 import Image from 'next/image';
 import { useCallback, useState } from 'react';
 import { type FileWithPath, useDropzone } from 'react-dropzone';
 
 type Props = {
-  profileLink: NonNullable<RouterOutputs['profileLink']['getByLink']>;
+  profileLink: ProfileLink;
 };
 
 export default function ProfileLinkAvatar({ profileLink }: Props) {
@@ -26,7 +26,7 @@ export default function ProfileLinkAvatar({ profileLink }: Props) {
 
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('profileLinkId', profileLink.id);
+      formData.append('profileLinkId', profileLink._id);
 
       try {
         const res = await fetch('/api/upload', {
@@ -46,7 +46,7 @@ export default function ProfileLinkAvatar({ profileLink }: Props) {
         setImg(profileLink.image ?? '/openbio.png');
       }
     },
-    [profileLink.id, profileLink.image]
+    [profileLink._id, profileLink.image]
   );
 
   const { getRootProps, getInputProps } = useDropzone({

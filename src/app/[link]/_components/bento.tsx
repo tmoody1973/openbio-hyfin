@@ -1,23 +1,21 @@
 'use client';
 
 import BentoCard from '@/components/bento/card';
-import { type RouterOutputs, api } from '@/trpc/react';
+import type { ProfileLink } from '@/lib/convex-types';
+import { api } from '@convex/_generated/api';
+import { useQuery } from 'convex/react';
 import { useParams } from 'next/navigation';
 import BentoLayout from './bento-layout';
 import { usePreview } from './preview-context';
 
-type ProfileLinkData = NonNullable<RouterOutputs['profileLink']['getByLink']>;
-
 export default function Bento({
   profileLink: initialData,
-}: { profileLink: ProfileLinkData }) {
+}: { profileLink: ProfileLink }) {
   const { link } = useParams<{ link: string }>();
   const { preview } = usePreview();
 
-  const { data: profileLink } = api.profileLink.getByLink.useQuery(
-    { link },
-    { initialData, staleTime: 60_000 }
-  );
+  const profileLink =
+    useQuery(api.links.getBySlug, { slug: link }) ?? initialData;
 
   if (!profileLink) {
     return null;
@@ -34,7 +32,7 @@ export default function Bento({
             <BentoCard
               bento={b}
               editable={profileLink.isOwner && !preview}
-              linkId={profileLink.id}
+              linkId={profileLink._id}
             />
           </div>
         </div>

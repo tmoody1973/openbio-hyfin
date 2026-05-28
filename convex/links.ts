@@ -1,9 +1,9 @@
 import { v } from 'convex/values';
 import type { Doc } from './_generated/dataModel';
 import {
-  mutation,
   type MutationCtx,
   type QueryCtx,
+  mutation,
   query,
 } from './_generated/server';
 
@@ -316,6 +316,17 @@ export const deleteBento = mutation({
     );
     await ctx.db.patch(link._id, { bento });
     return bento;
+  },
+});
+
+// Replace the entire bento array (used by drag-layout reordering and undo/redo).
+export const setBento = mutation({
+  args: { slug: v.string(), bento: v.array(v.any()) },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const link = await requireOwnedLink(ctx, args.slug, user._id);
+    await ctx.db.patch(link._id, { bento: args.bento });
+    return args.bento;
   },
 });
 
