@@ -26,16 +26,17 @@
 ## Features
 
 - **Bento Grid Layout** — drag-and-drop cards in a responsive bento grid
-- **Multiple Card Types** — links, notes, images, and videos
+- **Multiple Card Types** — links, notes, images, videos, maps, GitHub, email capture, countdowns, weather, tweets, music, calendar, and view counts
 - **Custom Profiles** — claim your `openbio.app/username` link
 - **Social OAuth** — sign in with GitHub or Google
-- **Pro Plan** — unlimited profile links with Stripe-powered subscriptions
+- **AI Assist** — generate bios, build a starter profile, and draft note content
+- **Pro & Business Plans** — paid tiers with more links and AI credits, powered by Polar subscriptions
 - **OG Image Generation** — auto-generated social preview images
 - **Self-hostable** — deploy your own instance with ease
 
 ## Tech Stack
 
-- [Next.js 15](https://nextjs.org/) — App Router, Turbopack
+- [Next.js 16](https://nextjs.org/) — App Router, Turbopack
 - [TypeScript](https://www.typescriptlang.org/) — strict mode
 - [Tailwind CSS 4](https://tailwindcss.com/) — styling
 - [shadcn/ui](https://ui.shadcn.com/) — UI components
@@ -43,7 +44,8 @@
 - [Drizzle ORM](https://orm.drizzle.team/) — database ORM
 - [Neon](https://neon.tech/) — serverless PostgreSQL
 - [Better Auth](https://www.better-auth.com/) — authentication
-- [Stripe](https://stripe.com/) — payments
+- [Polar](https://polar.sh/) — payments & subscriptions
+- [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) — AI features (via the AI SDK)
 - [Upstash Redis](https://upstash.com/) — caching
 - [Vercel Blob](https://vercel.com/storage/blob) — file storage
 - [Resend](https://resend.com/) — transactional email
@@ -88,11 +90,14 @@ cp .env.example .env
 | `UPSTASH_REDIS_REST_URL` | Yes | [Upstash](https://upstash.com/) Redis REST URL |
 | `UPSTASH_REDIS_REST_TOKEN` | Yes | Upstash Redis REST token |
 | `BLOB_READ_WRITE_TOKEN` | Yes | [Vercel Blob](https://vercel.com/storage/blob) token |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Yes | Stripe publishable key |
-| `STRIPE_SECRET_KEY` | Yes | Stripe secret key |
-| `STRIPE_WEBHOOK_SECRET` | Yes | Stripe webhook signing secret |
-| `STRIPE_PRO_MONTHLY_PRICE_ID` | Yes | Stripe price ID for monthly plan |
-| `STRIPE_PRO_YEARLY_PRICE_ID` | Yes | Stripe price ID for yearly plan |
+| `AI_GATEWAY_API_KEY` | Yes | [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) key for AI features |
+| `POLAR_ACCESS_TOKEN` | Yes | [Polar](https://polar.sh/) API access token |
+| `POLAR_WEBHOOK_SECRET` | Yes | Polar webhook signing secret |
+| `POLAR_SERVER` | Yes | `sandbox` or `production` |
+| `POLAR_PRO_MONTHLY_PRODUCT_ID` | Yes | Polar product ID for the monthly Pro plan |
+| `POLAR_PRO_YEARLY_PRODUCT_ID` | Yes | Polar product ID for the yearly Pro plan |
+| `POLAR_BUSINESS_MONTHLY_PRODUCT_ID` | Yes | Polar product ID for the monthly Business plan |
+| `POLAR_BUSINESS_YEARLY_PRODUCT_ID` | Yes | Polar product ID for the yearly Business plan |
 | `GITHUB_CLIENT_ID` | No | GitHub OAuth client ID |
 | `GITHUB_CLIENT_SECRET` | No | GitHub OAuth client secret |
 | `GOOGLE_CLIENT_ID` | No | Google OAuth client ID |

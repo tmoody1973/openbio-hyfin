@@ -1,6 +1,10 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # OpenBio
 
-Open-source link-in-bio page builder. Users create customizable profile pages at `openbio.app/{username}` with drag-and-drop "bento" cards.
+Open-source link-in-bio page builder (fork of `vanxh/openbio`, AGPLv3). Users create customizable profile pages at `openbio.app/{username}` with drag-and-drop "bento" cards.
 
 ## Tech Stack
 
@@ -13,8 +17,9 @@ Open-source link-in-bio page builder. Users create customizable profile pages at
 - **API**: tRPC 11 (`@trpc/tanstack-react-query`)
 - **Database**: PostgreSQL (Neon) via Drizzle ORM
 - **Cache**: Upstash Redis
-- **Auth**: Better Auth (email/password + GitHub, Google, Discord, Twitter OAuth)
-- **Payments**: Stripe (subscriptions + 7-day free trial)
+- **Auth**: Better Auth (email/password with required verification + GitHub, Google OAuth)
+- **Payments**: Polar (subscriptions via `@polar-sh/better-auth` plugin — checkout, portal, webhooks)
+- **AI**: Vercel AI Gateway via AI SDK v6 (`ai` + `@ai-sdk/react`); credit-metered bio/profile/note generation
 - **Email**: Resend (transactional + digest emails)
 - **File Storage**: Vercel Blob
 - **Analytics**: Custom (views, clicks, device/geo tracking via `ua-parser-js`)
@@ -36,6 +41,8 @@ bun run db:migrate   # Run migrations
 bun run db:studio    # Open Drizzle Studio
 ```
 
+No test suite is configured (no test runner, no test files). Verify changes via `bun run typecheck`, `bun run lint`, and the running dev server.
+
 ## Project Structure
 
 ```
@@ -48,17 +55,17 @@ src/
 │   ├── [link]/                 # Public profile pages
 │   ├── actions/                # Server actions (e.g. claim-link)
 │   ├── api/
-│   │   ├── auth/[...all]/     # Better Auth handler
+│   │   ├── auth/[...all]/     # Better Auth handler (incl. Polar checkout/portal/webhooks)
 │   │   ├── trpc/[trpc]/       # tRPC handler
+│   │   ├── ai/generate/       # AI streaming endpoint (AI SDK route)
 │   │   ├── upload/            # Vercel Blob uploads
-│   │   ├── webhook/stripe/    # Stripe webhooks
 │   │   ├── og/                # OG image generation (Edge runtime)
 │   │   ├── cron/digest/       # Weekly analytics digest email
 │   │   └── unsubscribe/       # Email unsubscribe handler
 │   ├── claim-link/             # Link claiming
 │   ├── create-link/            # Profile setup
 │   ├── explore/                # Browse public profiles
-│   ├── discord/, github/, twitter/  # OAuth redirect routes
+│   ├── discord/, github/, twitter/  # Vanity redirect routes to project socials (NOT OAuth)
 │   └── legal/                  # Privacy/Terms
 ├── components/
 │   ├── bento/                  # Bento card system (core UI)
@@ -79,8 +86,8 @@ src/
 │   │   ├── root.ts            # Root router (combines all routers)
 │   │   └── routers/
 │   │       ├── profile-link.ts # Profile CRUD, bento, analytics, custom domains
-│   │       ├── user.ts        # User account, trial, email preferences
-│   │       └── stripe.ts      # Billing portal, checkout, subscriptions
+│   │       ├── user.ts        # User account, email preferences
+│   │       └── ai.ts          # AI bio/profile/note generation (credit-metered)
 │   ├── db/
 │   │   ├── db.ts              # Drizzle client (Neon)
 │   │   ├── schema/
@@ -90,14 +97,20 @@ src/
 │   │   │   ├── link-click.ts  # link_click table (click tracking)
 │   │   │   ├── email-subscriber.ts  # email_subscriber table
 │   │   │   └── index.ts       # Schema exports
-│   │   └── utils/             # DB query helpers (link, user, analytics)
+│   │   └── utils/             # DB query helpers (link, user, ai-credits, analytics)
 │   └── emails.ts              # sendEmail() server action via Resend
 ├── lib/
-│   ├── auth.ts                # Better Auth server config
+│   ├── auth.ts                # Better Auth server config (Polar plugin + webhooks)
 │   ├── auth-client.ts         # Better Auth React client
 │   ├── redis.ts               # Upstash Redis client
-│   ├── stripe/                # Stripe config & plan definitions
+│   ├── polar.ts               # Polar SDK client
+│   ├── plans.ts               # Plan tiers, link limits, AI credit allotments
+│   ├── ratelimit.ts           # Upstash rate limiters
+│   ├── vercel.ts              # Vercel custom-domain management
 │   ├── metadata.ts            # URL metadata fetching
+│   ├── music.ts               # Spotify/Apple Music embed parsing
+│   ├── twitter.ts             # Tweet fetching for twitter card
+│   ├── qr/                    # QR code generation
 │   ├── themes.ts              # 10+ profile theme definitions
 │   └── utils.ts               # Shared utilities (cn, etc.)
 ├── trpc/
@@ -105,7 +118,7 @@ src/
 │   └── server.ts              # tRPC server caller
 ├── proxy.ts                   # Subdomain/custom domain routing middleware
 ├── env.mjs                    # Environment variable validation (@t3-oss/env-nextjs)
-└── types.ts                   # Shared TypeScript types (BentoCard, etc.)
+└── types.ts                   # Bento Zod schemas, RESERVED_LINKS, ValidLinkSchema
 ```
 
 ## Key Patterns
@@ -115,7 +128,9 @@ src/
 - Client: `useSession()` from `@/lib/auth-client`
 - tRPC: `protectedProcedure` checks `ctx.session.user`
 - Proxy: Cookie-based session check via `getSessionCookie()`
-- OAuth providers: GitHub, Google, Discord, Twitter
+- OAuth providers: GitHub, Google (registered only when their client env vars are set)
+- Email verification is required before sign-in
+- Polar billing is wired in as a Better Auth plugin in `lib/auth.ts`; subscription webhooks (`onSubscriptionCreated/Active/Canceled/Revoked`) mutate the `user.plan` column directly
 
 ### tRPC
 - Single endpoint at `/api/trpc`
@@ -123,7 +138,7 @@ src/
 - `protectedProcedure` for authenticated routes (adds `ctx.user`)
 - `createRateLimitedProcedure` for rate-limited endpoints
 - Client uses `useTRPC()` hook from `@/trpc/react`
-- Three routers: `profileLink`, `user`, `stripe`
+- Three routers: `profileLink`, `user`, `ai`
 
 ### Database
 - Drizzle ORM with Neon PostgreSQL (serverless driver)
@@ -140,7 +155,8 @@ src/
 
 ### Bento System
 - Grid layout with `react-grid-layout`
-- **12 card types**: link, note, image, map, github, email-collect, countdown, weather, twitter, music, calendar, views
+- **13 card types**: link, note, image, video, map, github, email-collect, countdown, weather, twitter, music, calendar, views (`image`/`video` share `AssetBentoSchema`)
+- Schemas are a discriminated `BentoSchema` union in `src/types.ts`; cards are persisted as a JSON array in `link.bento`
 - Responsive breakpoints: `sm` (2 cols, mobile), `md` (4 cols, desktop)
 - Sizes: `2x2` (default), `4x1`, `2x4`, `4x2`, `4x4`
 - Position: x, y coordinates per breakpoint
@@ -156,12 +172,20 @@ src/
 - Weekly digest cron at `/api/cron/digest`
 - Unsubscribe handler at `/api/unsubscribe`
 
-### Plans & Billing
-- Free: 1 profile link
-- Pro ($9/mo or $90/yr): Unlimited links
-- 7-day free trial
-- Stripe webhooks at `/api/webhook/stripe`
-- Billing portal and checkout via tRPC `stripe` router
+### Plans & Billing (Polar)
+- Tiers defined in `src/lib/plans.ts`:
+  - **Free**: 1 link, 0 AI credits
+  - **Pro** ($9/mo, $90/yr): 5 links, 50 AI credits/mo
+  - **Business** ($29/mo, $290/yr): unlimited links, 500 AI credits/mo
+- Limits enforced via `LINK_LIMITS` and `AI_CREDITS` maps keyed by `PlanName`
+- Checkout, customer portal, and subscription webhooks are all handled by the Polar Better Auth plugin (`lib/auth.ts`), not a dedicated tRPC router — the webhook handlers set `user.plan`, `polarCustomerId`, `subscriptionId`, `subscriptionEndsAt`
+- Polar product IDs map to plan via `getPlanFromProductId()`; `POLAR_SERVER` toggles sandbox vs production
+- No free trial
+
+### AI Features
+- tRPC `ai` router: `getCredits`, `generateBio`, `buildProfile` (costs 3 credits), `generateNote`
+- Uses AI SDK v6 `generateText` with Vercel AI Gateway model strings (e.g. `openai/gpt-5.4-mini`), authed via `AI_GATEWAY_API_KEY`
+- Credit metering in `src/server/db/utils/ai-credits.ts`: `consumeAiCredits()` / `getAiCredits()` track usage against the plan allotment on the `user` row (`aiCredits`, `aiCreditsResetAt`), auto-resetting monthly. Free plan has 0 credits
 
 ### Custom Domains
 - Vercel domain management (`addDomainToVercel`, `removeDomainFromVercel`, `verifyDomain`)
@@ -169,9 +193,10 @@ src/
 
 ### Environment Variables
 - Validated in `src/env.mjs` using `@t3-oss/env-nextjs`
-- Required server: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `RESEND_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `BLOB_READ_WRITE_TOKEN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRO_MONTHLY_PRICE_ID`, `STRIPE_PRO_YEARLY_PRICE_ID`
-- Required client: `NEXT_PUBLIC_URL`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
-- Optional: OAuth credentials (GitHub, Google), Vercel API tokens (for custom domains)
+- Required server: `DATABASE_URL`, `NODE_ENV`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `RESEND_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `BLOB_READ_WRITE_TOKEN`, `AI_GATEWAY_API_KEY`, and the Polar set: `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRO_MONTHLY_PRODUCT_ID`, `POLAR_PRO_YEARLY_PRODUCT_ID`, `POLAR_BUSINESS_MONTHLY_PRODUCT_ID`, `POLAR_BUSINESS_YEARLY_PRODUCT_ID`, `POLAR_SERVER`
+- Required client: `NEXT_PUBLIC_URL`
+- Optional: OAuth credentials (GitHub, Google), Vercel API tokens (`VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `VERCEL_TOKEN`) for custom domains
+- Note: `README.md` and `.env.example` still document the old Stripe vars — `src/env.mjs` is the source of truth
 
 ## Conventions
 
@@ -182,5 +207,19 @@ src/
 - Biome for linting/formatting (no ESLint/Prettier); config extends `ultracite`
 - Path alias: `@/*` maps to `src/*`
 - Drizzle schema changes require `bun run db:generate` then `bun run db:push`
-- Types shared via `src/types.ts` (e.g. `BentoCard`, `BentoType`)
+- Types/schemas shared via `src/types.ts` (`BentoSchema` union, `LinkBento`, `ValidLinkSchema`, `RESERVED_LINKS`)
 - Form validation with `zod` + `react-hook-form` + `@hookform/resolvers`
+
+<!-- convex-ai-start -->
+
+This project uses [Convex](https://convex.dev) as its backend.
+
+When working on Convex code, **always read
+`convex/_generated/ai/guidelines.md` first** for important guidelines on
+how to correctly use Convex APIs and patterns. The file contains rules that
+override what you may have learned about Convex from training data.
+
+Convex agent skills for common tasks can be installed by running
+`npx convex ai-files install`.
+
+<!-- convex-ai-end -->

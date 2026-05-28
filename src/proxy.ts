@@ -1,3 +1,4 @@
+import { clerkMiddleware } from '@clerk/nextjs/server';
 import { neon } from '@neondatabase/serverless';
 import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
@@ -72,7 +73,11 @@ function rewriteToProfile(request: NextRequest, slug: string) {
   return NextResponse.rewrite(url);
 }
 
-export async function proxy(request: NextRequest) {
+// Clerk's auth context is now available app-wide via this wrapper. The auth
+// guard below still uses the Better Auth session cookie during the interim —
+// it is swapped to Clerk's `auth.protect()` in Phase 3, once Clerk sign-in
+// exists and Clerk sessions are issued (see docs/plans/2026-05-27-clerk-migration.md).
+export const proxy = clerkMiddleware(async (_auth, request: NextRequest) => {
   const hostname = request.headers.get('host') ?? request.nextUrl.hostname;
   const pathname = request.nextUrl.pathname;
 
@@ -113,7 +118,7 @@ export async function proxy(request: NextRequest) {
   }
 
   return NextResponse.next();
-}
+});
 
 export const config = {
   matcher: ['/((?!.*\\..*|_next).*)', '/', '/(api|trpc)(.*)'],

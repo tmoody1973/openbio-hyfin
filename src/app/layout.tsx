@@ -8,6 +8,7 @@ import {
 import Background from '@/components/background';
 import { TailwindIndicator } from '@/components/tailwind-indicator';
 import { Toaster } from '@/components/ui/toaster';
+import { ClerkProvider } from '@clerk/nextjs';
 import { Analytics } from '@vercel/analytics/react';
 import type { Metadata, Viewport } from 'next';
 import { Geist } from 'next/font/google';
@@ -47,16 +48,18 @@ export default function RootLayout({
   children: ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${geist.variable} ${calSans.variable} font-sans`}>
-        <Background />
+    <ClerkProvider>
+      <html lang="en" suppressHydrationWarning>
+        <body className={`${geist.variable} ${calSans.variable} font-sans`}>
+          <Background />
 
-        <ClientProviders>{children}</ClientProviders>
+          <ClientProviders>{children}</ClientProviders>
 
-        <Toaster />
-        <TailwindIndicator />
-        <Analytics />
-      </body>
-    </html>
+          <Toaster />
+          <TailwindIndicator />
+          <Analytics />
+        </body>
+      </html>
+    </ClerkProvider>
   );
 }

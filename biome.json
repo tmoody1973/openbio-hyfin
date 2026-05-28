@@ -2,6 +2,6 @@
   "$schema": "https://biomejs.dev/schemas/1.9.0/schema.json",
   "extends": ["ultracite"],
   "files": {
-    "ignore": ["src/lib/qr/**"]
+    "ignore": ["src/lib/qr/**", "convex/_generated/**", "convex/tsconfig.json"]
   }
 }
