@@ -253,10 +253,10 @@ export const update = mutation({
     const user = await requireUser(ctx);
     const link = await requireOwnedLink(ctx, args.slug, user._id);
 
-    if (args.customFooter !== undefined && !isUserPremium(user)) {
+    if (args.customFooter != null && !isUserPremium(user)) {
       throw new Error('Custom footer requires a Pro subscription');
     }
-    if (args.customDomain !== undefined && !isUserPremium(user)) {
+    if (args.customDomain != null && !isUserPremium(user)) {
       throw new Error('Custom domains require a Pro subscription');
     }
 

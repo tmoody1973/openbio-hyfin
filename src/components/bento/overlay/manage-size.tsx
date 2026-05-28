@@ -7,7 +7,8 @@ import Size4x1 from '@/components/icons/size-4x1';
 import Size4x2 from '@/components/icons/size-4x2';
 import Size4x4 from '@/components/icons/size-4x4';
 import { cn } from '@/lib/utils';
-import { api } from '@/trpc/react';
+import { api } from '@convex/_generated/api';
+import { useMutation } from 'convex/react';
 import { useParams } from 'next/navigation';
 import type { ComponentType } from 'react';
 import { createPortal } from 'react-dom';
@@ -43,45 +44,13 @@ export default function ManageSize({
     ? ALL_SIZE_OPTIONS.filter((o) => allowedSizes.includes(o.key))
     : ALL_SIZE_OPTIONS;
 
-  const queryClient = api.useContext();
-
-  const { mutateAsync: updateBento } = api.profileLink.updateBento.useMutation({
-    onMutate: async (input) => {
-      // Cancel in-flight refetches so they don't overwrite our optimistic update
-      await queryClient.profileLink.getByLink.cancel({ link });
-
-      const previous = queryClient.profileLink.getByLink.getData({ link });
-
-      queryClient.profileLink.getByLink.setData({ link }, (old) => {
-        if (!old) {
-          return old;
-        }
-        return {
-          ...old,
-          bento: old.bento.map((b) => {
-            if (b.id === input.bento.id) {
-              return { ...b, size: input.bento.size ?? b.size };
-            }
-            return b;
-          }),
-        };
-      });
-
-      return { previous };
-    },
-    onError: (_err, _input, context) => {
-      // Rollback on error
-      if (context?.previous) {
-        queryClient.profileLink.getByLink.setData({ link }, context.previous);
-      }
-    },
-  });
+  const updateBento = useMutation(api.links.updateBento);
 
   const handleSizeClick = (key: string) => {
     const sizeKey = key as '2x2' | '4x1' | '4x2' | '2x4' | '4x4';
     const breakpoint = isMobile ? 'sm' : 'md';
     updateBento({
-      link,
+      slug: link,
       bento: {
         ...bento,
         size: {

@@ -9,7 +9,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { api } from '@/trpc/react';
+import { api } from '@convex/_generated/api';
+import { useMutation, useQuery } from 'convex/react';
 import {
   ArrowLeft,
   Calendar,
@@ -42,46 +43,12 @@ export default function ActionBar() {
   const { preview } = usePreview();
   const { pushSnapshot, canUndo, canRedo, undo, redo } = useBentoHistory();
   const { link } = useParams<{ link: string }>();
-  const queryClient = api.useContext();
-  const { data: profileLink } = api.profileLink.getByLink.useQuery({ link });
+  const profileLink = useQuery(api.links.getBySlug, { slug: link });
   const [addOpen, setAddOpen] = useState(false);
   const [linkModalOpen, setLinkModalOpen] = useState(false);
 
-  const { mutate: updateProfileLink } = api.profileLink.update.useMutation({
-    onSuccess: () => {
-      queryClient.profileLink.getByLink.invalidate({ link });
-    },
-  });
-
-  const { mutateAsync: createBento } = api.profileLink.createBento.useMutation({
-    onMutate: async (input) => {
-      await queryClient.profileLink.getByLink.cancel({ link });
-      const previous = queryClient.profileLink.getByLink.getData({ link });
-      queryClient.profileLink.getByLink.setData({ link }, (old) => {
-        if (!old) {
-          return old;
-        }
-        return {
-          ...old,
-          bento: [
-            ...old.bento,
-            {
-              ...input.bento,
-              clicks: 0,
-              size: { sm: '2x2', md: '2x2' },
-              position: { sm: { x: 0, y: 0 }, md: { x: 0, y: 0 } },
-            },
-          ],
-        };
-      });
-      return { previous };
-    },
-    onError: (_err, _input, context) => {
-      if (context?.previous) {
-        queryClient.profileLink.getByLink.setData({ link }, context.previous);
-      }
-    },
-  });
+  const updateProfileLink = useMutation(api.links.update);
+  const createBento = useMutation(api.links.createBento);
 
   if (preview) {
     return null;
@@ -95,7 +62,7 @@ export default function ActionBar() {
 
   const addCard = (bento: Record<string, unknown>) => {
     pushSnapshot();
-    createBento({ link, bento: bento as never });
+    createBento({ slug: link, bento });
     setAddOpen(false);
   };
 
@@ -342,7 +309,7 @@ export default function ActionBar() {
                 return;
               }
               updateProfileLink({
-                id: profileLink.id,
+                slug: link,
                 isPublic: !profileLink.isPublic,
               });
             }}
@@ -358,7 +325,7 @@ export default function ActionBar() {
               // Apply bio via update mutation
               if (profileLink) {
                 updateProfileLink({
-                  id: profileLink.id,
+                  slug: link,
                   bio: `<p>${suggestion.bio}</p>`,
                 });
               }

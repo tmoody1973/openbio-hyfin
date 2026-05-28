@@ -6,8 +6,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import type { BentoSchema } from '@/server/db';
-import { api } from '@/trpc/react';
+import type { BentoSchema } from '@/types';
+import { api } from '@convex/_generated/api';
+import { useMutation } from 'convex/react';
 import { Copy } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import type * as z from 'zod';
@@ -20,36 +21,7 @@ export default function DuplicateButton({
   const { link } = useParams<{ link: string }>();
   const { pushSnapshot } = useBentoHistory();
 
-  const queryClient = api.useContext();
-
-  const { mutateAsync: createBento } = api.profileLink.createBento.useMutation({
-    onMutate: async () => {
-      await queryClient.profileLink.getByLink.cancel({ link });
-      const previous = queryClient.profileLink.getByLink.getData({ link });
-      queryClient.profileLink.getByLink.setData({ link }, (old) => {
-        if (!old) {
-          return old;
-        }
-        return {
-          ...old,
-          bento: [
-            ...old.bento,
-            {
-              ...bento,
-              id: crypto.randomUUID(),
-              position: { sm: { x: 0, y: 0 }, md: { x: 0, y: 0 } },
-            },
-          ],
-        };
-      });
-      return { previous };
-    },
-    onError: (_err, _input, context) => {
-      if (context?.previous) {
-        queryClient.profileLink.getByLink.setData({ link }, context.previous);
-      }
-    },
-  });
+  const createBento = useMutation(api.links.createBento);
 
   return (
     <Tooltip>
@@ -65,12 +37,12 @@ export default function DuplicateButton({
               ...rest
             } = bento as z.infer<typeof BentoSchema> & { clicks?: number };
             createBento({
-              link,
+              slug: link,
               bento: {
                 ...rest,
                 id: crypto.randomUUID(),
                 position: { sm: { x: 0, y: 0 }, md: { x: 0, y: 0 } },
-              } as never,
+              },
             });
           }}
         >

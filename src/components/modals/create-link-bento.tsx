@@ -9,8 +9,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { api } from '@/trpc/react';
-import { LinkBentoSchema } from '@/types';
+import { api } from '@convex/_generated/api';
+import { useMutation } from 'convex/react';
 import { Globe } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import type React from 'react';
@@ -106,45 +106,31 @@ export default function CreateLinkBentoModal({
 
   const [selectedPreset, setSelectedPreset] = useState<number | null>(null);
   const [input, setInput] = useState('');
+  const [isPending, setIsPending] = useState(false);
 
-  const queryClient = api.useContext();
+  const createBento = useMutation(api.links.createBento);
 
-  const { mutateAsync: createBento, isPending } =
-    api.profileLink.createBento.useMutation({
-      onMutate: (bento) => {
-        queryClient.profileLink.getByLink.setData({ link }, (old) => {
-          if (!old) {
-            return old;
-          }
-          return {
-            ...old,
-            bento: [...old.bento, LinkBentoSchema.parse(bento.bento)],
-          };
-        });
-      },
-      onSuccess: () => {
-        setOpen(false);
-        setInput('');
-        setSelectedPreset(null);
-      },
-      onSettled: () => {
-        queryClient.profileLink.getByLink.invalidate({ link });
-      },
-    });
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input) {
       return;
     }
-    createBento({
-      link,
-      bento: {
-        id: crypto.randomUUID(),
-        type: 'link',
-        href: input,
-      },
-    });
+    setIsPending(true);
+    try {
+      await createBento({
+        slug: link,
+        bento: {
+          id: crypto.randomUUID(),
+          type: 'link',
+          href: input,
+        },
+      });
+      setOpen(false);
+      setInput('');
+      setSelectedPreset(null);
+    } finally {
+      setIsPending(false);
+    }
   };
 
   const activePreset =
@@ -204,7 +190,12 @@ export default function CreateLinkBentoModal({
           )}
 
           {/* URL input */}
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form
+            onSubmit={(e) => {
+              handleSubmit(e).catch(() => undefined);
+            }}
+            className="space-y-4"
+          >
             <div className="flex items-center gap-2">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted">
                 {activePreset ? (

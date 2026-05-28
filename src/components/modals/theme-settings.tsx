@@ -12,7 +12,8 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/use-toast';
 import { THEME_PRESETS } from '@/lib/themes';
 import { cn } from '@/lib/utils';
-import { api } from '@/trpc/react';
+import { api } from '@convex/_generated/api';
+import { useMutation, useQuery } from 'convex/react';
 import { Check, Lock, Moon, Paintbrush, Palette, Type } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { type ReactNode, useState } from 'react';
@@ -52,9 +53,8 @@ export default function ThemeSettingsModal({
   const [open, setOpen] = useState(false);
   const router = useRouter();
   const { link } = useParams<{ link: string }>();
-  const queryClient = api.useContext();
 
-  const { data: profileLink } = api.profileLink.getByLink.useQuery({ link });
+  const profileLink = useQuery(api.links.getBySlug, { slug: link });
 
   const [theme, setTheme] = useState(profileLink?.theme ?? 'default');
   const [darkMode, setDarkMode] = useState(profileLink?.darkMode ?? false);
@@ -64,27 +64,28 @@ export default function ThemeSettingsModal({
   const [customFooter, setCustomFooter] = useState(
     profileLink?.customFooter ?? ''
   );
+  const [isPending, setIsPending] = useState(false);
 
-  const { mutateAsync: updateLink, isPending } =
-    api.profileLink.update.useMutation({
-      onSuccess: () => {
-        queryClient.profileLink.getByLink.invalidate({ link });
-        router.refresh();
-        setOpen(false);
-      },
-    });
+  const updateLink = useMutation(api.links.update);
 
-  const save = () => {
+  const save = async () => {
     if (!profileLink) {
       return;
     }
-    updateLink({
-      id: profileLink.id,
-      theme,
-      darkMode,
-      accentColor: accentColor || null,
-      customFooter: customFooter || null,
-    });
+    setIsPending(true);
+    try {
+      await updateLink({
+        slug: link,
+        theme,
+        darkMode,
+        accentColor: accentColor || null,
+        customFooter: customFooter || null,
+      });
+      router.refresh();
+      setOpen(false);
+    } finally {
+      setIsPending(false);
+    }
   };
 
   return (
@@ -276,7 +277,9 @@ export default function ThemeSettingsModal({
             Cancel
           </Button>
           <Button
-            onClick={save}
+            onClick={() => {
+              save().catch(() => undefined);
+            }}
             disabled={isPending}
             className="rounded-xl px-6"
           >

@@ -6,8 +6,9 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import type { BentoSchema } from '@/server/db';
-import { api } from '@/trpc/react';
+import type { BentoSchema } from '@/types';
+import { api } from '@convex/_generated/api';
+import { useMutation } from 'convex/react';
 import { Trash2 } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import type * as z from 'zod';
@@ -20,29 +21,7 @@ export default function DeleteButton({
   const { link } = useParams<{ link: string }>();
   const { pushSnapshot } = useBentoHistory();
 
-  const queryClient = api.useContext();
-
-  const { mutateAsync: deleteBento } = api.profileLink.deleteBento.useMutation({
-    onMutate: async () => {
-      await queryClient.profileLink.getByLink.cancel({ link });
-      const previous = queryClient.profileLink.getByLink.getData({ link });
-      queryClient.profileLink.getByLink.setData({ link }, (old) => {
-        if (!old) {
-          return old;
-        }
-        return {
-          ...old,
-          bento: old.bento.filter((b) => b.id !== bento.id),
-        };
-      });
-      return { previous };
-    },
-    onError: (_err, _input, context) => {
-      if (context?.previous) {
-        queryClient.profileLink.getByLink.setData({ link }, context.previous);
-      }
-    },
-  });
+  const deleteBento = useMutation(api.links.deleteBento);
 
   return (
     <Tooltip>
@@ -53,8 +32,8 @@ export default function DeleteButton({
           onClick={() => {
             pushSnapshot();
             deleteBento({
-              link,
-              id: bento.id,
+              slug: link,
+              bentoId: bento.id,
             });
           }}
         >
