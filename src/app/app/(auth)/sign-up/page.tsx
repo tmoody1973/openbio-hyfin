@@ -81,12 +81,17 @@ export default function SignUpPage() {
     setError('Verification incomplete. Please try again.');
   };
 
-  const signUpWith = (strategy: 'oauth_github' | 'oauth_google') =>
-    signUp.sso({
+  const signUpWith = async (strategy: 'oauth_github' | 'oauth_google') => {
+    setError('');
+    const { error: ssoError } = await signUp.sso({
       strategy,
       redirectUrl: '/app',
       redirectCallbackUrl: '/app/sso-callback',
     });
+    if (ssoError) {
+      setError(ssoError.message);
+    }
+  };
 
   const loading = fetchStatus === 'fetching';
 
@@ -227,7 +232,9 @@ export default function SignUpPage() {
           type="button"
           variant="outline"
           className="h-11 flex-1 gap-2 rounded-xl"
-          onClick={() => signUpWith('oauth_github')}
+          onClick={() => {
+            signUpWith('oauth_github').catch(() => undefined);
+          }}
         >
           <svg
             viewBox="0 0 24 24"
@@ -244,7 +251,9 @@ export default function SignUpPage() {
           type="button"
           variant="outline"
           className="h-11 flex-1 gap-2 rounded-xl"
-          onClick={() => signUpWith('oauth_google')}
+          onClick={() => {
+            signUpWith('oauth_google').catch(() => undefined);
+          }}
         >
           <svg
             viewBox="0 0 24 24"
