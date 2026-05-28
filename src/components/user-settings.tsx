@@ -5,17 +5,9 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { auth } from '@/lib/auth';
-import type { RouterOutputs } from '@/trpc/react';
-import { headers } from 'next/headers';
+import type { Doc } from '@convex/_generated/dataModel';
 
-export default async function UserSettings({
-  user,
-}: {
-  user: NonNullable<RouterOutputs['user']['me']>;
-}) {
-  const session = await auth.api.getSession({ headers: await headers() });
-
+export default function UserSettings({ user }: { user: Doc<'users'> }) {
   return (
     <div className="flex w-full flex-col gap-y-6">
       <div className="flex flex-col gap-y-6 rounded-lg border border-border bg-background px-4 py-4 md:px-6 md:py-6">
@@ -23,7 +15,7 @@ export default async function UserSettings({
           <Label>Your Avatar</Label>
 
           <Avatar>
-            <AvatarImage src={session?.user?.image ?? undefined} />
+            <AvatarImage src={user.image ?? undefined} />
             <AvatarFallback className="uppercase">
               {user.name?.charAt(0)}
             </AvatarFallback>

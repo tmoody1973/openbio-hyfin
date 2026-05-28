@@ -43,7 +43,8 @@ export default defineSchema({
   })
     .index('by_slug', ['slug'])
     .index('by_userId', ['userId'])
-    .index('by_customDomain', ['customDomain']),
+    .index('by_customDomain', ['customDomain'])
+    .index('by_isPublic', ['isPublic']),
 
   linkViews: defineTable({
     linkId: v.id('links'),

@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/tooltip';
 import { authClient } from '@/lib/auth-client';
 import { PLANS } from '@/lib/plans';
-import type { RouterOutputs } from '@/trpc/react';
+import type { Doc } from '@convex/_generated/dataModel';
 import { Check, HelpCircle, Loader, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
@@ -24,7 +24,7 @@ export const PricingCards = ({
   user,
 }: {
   billing: Billing;
-  user?: RouterOutputs['user']['me'];
+  user?: Doc<'users'>;
 }) => {
   const [isPending, startTransition] = useTransition();
 

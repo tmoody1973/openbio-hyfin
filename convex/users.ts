@@ -1,10 +1,28 @@
 import { v } from 'convex/values';
-import { type QueryCtx, internalMutation, query } from './_generated/server';
+import {
+  internalMutation,
+  mutation,
+  type QueryCtx,
+  query,
+} from './_generated/server';
 
 // Public: the signed-in user's app record (null if not signed in / not synced yet).
 export const current = query({
   args: {},
   handler: (ctx) => getCurrentUser(ctx),
+});
+
+// Toggle the weekly analytics-digest email preference for the signed-in user.
+export const updateEmailDigest = mutation({
+  args: { enabled: v.boolean() },
+  handler: async (ctx, args) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      throw new Error('Not authenticated');
+    }
+    await ctx.db.patch(user._id, { emailDigest: args.enabled });
+    return { emailDigest: args.enabled };
+  },
 });
 
 // Called by the Clerk webhook (convex/http.ts) on user.created / user.updated.

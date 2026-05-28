@@ -5,19 +5,24 @@ import UpgradeCelebration from '@/components/dashboard/upgrade-celebration';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Skeleton } from '@/components/ui/skeleton';
 import UserSettings from '@/components/user-settings';
-import { api } from '@/trpc/server';
+import { auth } from '@clerk/nextjs/server';
+import { api } from '@convex/_generated/api';
+import { fetchQuery } from 'convex/nextjs';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 
 export default async function Page() {
-  const user = await api.user.me();
+  const { getToken } = await auth();
+  const token = (await getToken({ template: 'convex' })) ?? undefined;
+
+  const user = await fetchQuery(api.users.current, {}, { token });
 
   if (!user) {
     redirect('/app/sign-in');
   }
 
-  const links = await api.profileLink.getAll();
+  const links = await fetchQuery(api.links.getByUser, {}, { token });
 
   return (
     <div className="flex w-full flex-col gap-y-6">
@@ -42,7 +47,7 @@ export default async function Page() {
           ) : (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {links.map((link) => (
-                <DashboardLinkCard key={link.id} link={link} />
+                <DashboardLinkCard key={link._id} link={link} />
               ))}
             </div>
           )
