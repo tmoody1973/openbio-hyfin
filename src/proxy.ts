@@ -1,6 +1,5 @@
 import { clerkMiddleware } from '@clerk/nextjs/server';
 import { neon } from '@neondatabase/serverless';
-import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
 
 const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? 'openbio.app';
@@ -73,11 +72,10 @@ function rewriteToProfile(request: NextRequest, slug: string) {
   return NextResponse.rewrite(url);
 }
 
-// Clerk's auth context is now available app-wide via this wrapper. The auth
-// guard below still uses the Better Auth session cookie during the interim —
-// it is swapped to Clerk's `auth.protect()` in Phase 3, once Clerk sign-in
-// exists and Clerk sessions are issued (see docs/plans/2026-05-27-clerk-migration.md).
-export const proxy = clerkMiddleware(async (_auth, request: NextRequest) => {
+// Clerk owns the `/app` auth guard: an unauthenticated request to a protected
+// path is bounced to sign-up. Subdomain/custom-domain rewrites run first so
+// public profile pages stay open.
+export const proxy = clerkMiddleware(async (auth, request: NextRequest) => {
   const hostname = request.headers.get('host') ?? request.nextUrl.hostname;
   const pathname = request.nextUrl.pathname;
 
@@ -103,12 +101,16 @@ export const proxy = clerkMiddleware(async (_auth, request: NextRequest) => {
   }
 
   // --- Auth guard ---
-  const sessionCookie = getSessionCookie(request);
-  const isAuthPage =
-    pathname.startsWith('/app/sign-in') || pathname.startsWith('/app/sign-up');
+  const { userId } = await auth();
+  const isAuthPage = [
+    '/app/sign-in',
+    '/app/sign-up',
+    '/app/reset-password',
+    '/app/sso-callback',
+  ].some((path) => pathname.startsWith(path));
 
   if (
-    !sessionCookie &&
+    !userId &&
     !isAuthPage &&
     ['/app', '/create-link'].some((path) => pathname.startsWith(path))
   ) {

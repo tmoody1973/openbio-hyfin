@@ -2,11 +2,11 @@
 
 import { NavbarShell } from '@/components/navbar/shared';
 import { GradientButton } from '@/components/ui/gradient-button';
-import { useSession } from '@/lib/auth-client';
+import { useUser } from '@clerk/nextjs';
 import Link from 'next/link';
 
 export default function HomeNavbar() {
-  const { data: session } = useSession();
+  const { isSignedIn } = useUser();
 
   return (
     <NavbarShell>
@@ -16,7 +16,7 @@ export default function HomeNavbar() {
       >
         Explore
       </Link>
-      {!session && (
+      {!isSignedIn && (
         <Link
           href="/app/sign-in"
           className="text-muted-foreground text-sm transition-colors hover:text-foreground"
@@ -24,9 +24,9 @@ export default function HomeNavbar() {
           Sign in
         </Link>
       )}
-      <Link href={session ? '/app' : '/claim-link'}>
+      <Link href={isSignedIn ? '/app' : '/claim-link'}>
         <GradientButton size="sm">
-          {session ? 'Go to App' : 'Get Started'}
+          {isSignedIn ? 'Go to App' : 'Get Started'}
         </GradientButton>
       </Link>
     </NavbarShell>

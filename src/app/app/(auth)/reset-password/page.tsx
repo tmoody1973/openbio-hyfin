@@ -3,58 +3,40 @@
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { forgetPassword, resetPassword } from '@/lib/auth-client';
 import OpenBioLogo from '@/public/openbio.png';
+import { useSignIn } from '@clerk/nextjs';
 import { Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { Suspense, type SyntheticEvent, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { type SyntheticEvent, useState } from 'react';
 
 export default function ResetPasswordPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </div>
-      }
-    >
-      <ResetPasswordForm />
-    </Suspense>
-  );
-}
-
-function ResetPasswordForm() {
-  const searchParams = useSearchParams();
-  const token = searchParams.get('token');
-
+  const router = useRouter();
+  const { signIn, fetchStatus } = useSignIn();
+  const [step, setStep] = useState<'request' | 'reset'>('request');
   const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [loading, setLoading] = useState(false);
 
   const handleRequestReset = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
-    setSuccess('');
 
-    const result = await forgetPassword({
-      email,
-      redirectTo: '/app/reset-password',
-    });
-
-    if (result.error) {
-      setError(result.error.message ?? 'Something went wrong');
-      setLoading(false);
+    const { error: createError } = await signIn.create({ identifier: email });
+    if (createError) {
+      setError(createError.message);
       return;
     }
 
-    setSuccess('Check your email for a password reset link.');
-    setLoading(false);
+    const { error: sendError } = await signIn.resetPasswordEmailCode.sendCode();
+    if (sendError) {
+      setError(sendError.message);
+      return;
+    }
+    setStep('reset');
   };
 
   const handleResetPassword = async (e: SyntheticEvent<HTMLFormElement>) => {
@@ -63,24 +45,39 @@ function ResetPasswordForm() {
       setError('Passwords do not match');
       return;
     }
-    setLoading(true);
     setError('');
-    setSuccess('');
 
-    const result = await resetPassword({
-      newPassword,
-      token: token ?? '',
-    });
-
-    if (result.error) {
-      setError(result.error.message ?? 'Something went wrong');
-      setLoading(false);
+    const { error: verifyError } =
+      await signIn.resetPasswordEmailCode.verifyCode({ code });
+    if (verifyError) {
+      setError(verifyError.message);
       return;
     }
 
-    setSuccess('Your password has been reset. You can now sign in.');
-    setLoading(false);
+    const { error: submitError } =
+      await signIn.resetPasswordEmailCode.submitPassword({
+        password: newPassword,
+      });
+    if (submitError) {
+      setError(submitError.message);
+      return;
+    }
+
+    if (signIn.status === 'complete') {
+      await signIn.finalize({
+        navigate: ({ decorateUrl }) => {
+          const url = decorateUrl('/app');
+          if (url.startsWith('http')) {
+            window.location.href = url;
+          } else {
+            router.push(url);
+          }
+        },
+      });
+    }
   };
+
+  const loading = fetchStatus === 'fetching';
 
   return (
     <div className="w-full max-w-md animate-fade-up rounded-2xl border border-border/50 bg-card p-8 shadow-lg">
@@ -89,17 +86,30 @@ function ResetPasswordForm() {
           <Image src={OpenBioLogo} alt="OpenBio" width={48} height={48} />
         </Link>
         <h1 className="mt-4 font-cal text-2xl">
-          {token ? 'Choose a new password' : 'Reset your password'}
+          {step === 'reset' ? 'Choose a new password' : 'Reset your password'}
         </h1>
-        <p className="mt-1 text-muted-foreground text-sm">
-          {token
-            ? 'Enter your new password below'
-            : "We'll send you a link to reset your password"}
+        <p className="mt-1 text-center text-muted-foreground text-sm">
+          {step === 'reset'
+            ? `Enter the code we sent to ${email} and your new password`
+            : "We'll send a reset code to your email"}
         </p>
       </div>
 
-      {token ? (
+      {step === 'reset' ? (
         <form onSubmit={handleResetPassword} className="flex flex-col gap-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="code">Reset code</Label>
+            <Input
+              id="code"
+              type="text"
+              inputMode="numeric"
+              placeholder="123456"
+              className="h-11 rounded-xl"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              required
+            />
+          </div>
           <div className="space-y-2">
             <Label htmlFor="newPassword">New password</Label>
             <Input
@@ -131,11 +141,6 @@ function ResetPasswordForm() {
               {error}
             </p>
           )}
-          {success && (
-            <p className="rounded-xl bg-green-500/10 px-3 py-2 text-green-600 text-sm">
-              {success}
-            </p>
-          )}
           <GradientButton
             type="submit"
             disabled={loading}
@@ -147,14 +152,6 @@ function ResetPasswordForm() {
               'Reset password'
             )}
           </GradientButton>
-          {success && (
-            <Link
-              href="/app/sign-in"
-              className="text-center text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground"
-            >
-              Go to sign in
-            </Link>
-          )}
         </form>
       ) : (
         <form onSubmit={handleRequestReset} className="flex flex-col gap-y-5">
@@ -175,11 +172,6 @@ function ResetPasswordForm() {
               {error}
             </p>
           )}
-          {success && (
-            <p className="rounded-xl bg-green-500/10 px-3 py-2 text-green-600 text-sm">
-              {success}
-            </p>
-          )}
           <GradientButton
             type="submit"
             disabled={loading}
@@ -188,7 +180,7 @@ function ResetPasswordForm() {
             {loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              'Send reset link'
+              'Send reset code'
             )}
           </GradientButton>
         </form>

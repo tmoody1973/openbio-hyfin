@@ -7,18 +7,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { signOut, useSession } from '@/lib/auth-client';
+import { useClerk, useUser } from '@clerk/nextjs';
 import { LogOut, Settings } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 export function UserMenu() {
-  const { data: session } = useSession();
+  const { user } = useUser();
+  const { signOut } = useClerk();
   const router = useRouter();
 
-  const handleSignOut = async () => {
-    await signOut();
-    router.push('/');
-  };
+  const handleSignOut = () => signOut({ redirectUrl: '/' });
 
   return (
     <DropdownMenu>
@@ -28,9 +26,9 @@ export function UserMenu() {
           className="rounded-full outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Avatar className="h-9 w-9 cursor-pointer transition-transform hover:scale-105">
-            <AvatarImage src={session?.user?.image ?? undefined} />
+            <AvatarImage src={user?.imageUrl} />
             <AvatarFallback className="bg-linear-to-br from-violet-500 to-pink-500 text-sm text-white">
-              {session?.user?.name?.charAt(0)?.toUpperCase() ?? '?'}
+              {user?.fullName?.charAt(0)?.toUpperCase() ?? '?'}
             </AvatarFallback>
           </Avatar>
         </button>

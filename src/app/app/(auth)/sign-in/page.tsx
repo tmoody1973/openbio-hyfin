@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { signIn } from '@/lib/auth-client';
 import OpenBioLogo from '@/public/openbio.png';
+import { useSignIn } from '@clerk/nextjs';
 import { Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -14,23 +14,49 @@ import { type SyntheticEvent, useState } from 'react';
 
 export default function SignInPage() {
   const router = useRouter();
+  const { signIn, fetchStatus } = useSignIn();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
-    const result = await signIn.email({ email, password });
-    if (result.error) {
-      setError(result.error.message ?? 'Something went wrong');
-      setLoading(false);
+
+    const { error: passwordError } = await signIn.password({
+      identifier: email,
+      password,
+    });
+    if (passwordError) {
+      setError(passwordError.message);
       return;
     }
-    router.push('/app');
+
+    if (signIn.status === 'complete') {
+      await signIn.finalize({
+        navigate: ({ decorateUrl }) => {
+          const url = decorateUrl('/app');
+          if (url.startsWith('http')) {
+            window.location.href = url;
+          } else {
+            router.push(url);
+          }
+        },
+      });
+      return;
+    }
+
+    setError('Additional verification is required to sign in.');
   };
+
+  const signInWith = (strategy: 'oauth_github' | 'oauth_google') =>
+    signIn.sso({
+      strategy,
+      redirectUrl: '/app',
+      redirectCallbackUrl: '/app/sso-callback',
+    });
+
+  const loading = fetchStatus === 'fetching';
 
   return (
     <div className="w-full max-w-md animate-fade-up rounded-2xl border border-border/50 bg-card p-8 shadow-lg">
@@ -104,9 +130,7 @@ export default function SignInPage() {
           type="button"
           variant="outline"
           className="h-11 flex-1 gap-2 rounded-xl"
-          onClick={() =>
-            signIn.social({ provider: 'github', callbackURL: '/app' })
-          }
+          onClick={() => signInWith('oauth_github')}
         >
           <svg
             viewBox="0 0 24 24"
@@ -123,9 +147,7 @@ export default function SignInPage() {
           type="button"
           variant="outline"
           className="h-11 flex-1 gap-2 rounded-xl"
-          onClick={() =>
-            signIn.social({ provider: 'google', callbackURL: '/app' })
-          }
+          onClick={() => signInWith('oauth_google')}
         >
           <svg
             viewBox="0 0 24 24"

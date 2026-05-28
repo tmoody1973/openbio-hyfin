@@ -1,10 +1,8 @@
 import { polarClient } from '@polar-sh/better-auth';
 import { createAuthClient } from 'better-auth/react';
 
+// Auth is handled by Clerk. This client is retained only for Polar billing
+// (checkout + customer portal) via the Better Auth Polar plugin.
 export const authClient = createAuthClient({
   plugins: [polarClient()],
 });
-
-export const { signIn, signUp, signOut, useSession } = authClient;
-export const forgetPassword = authClient.requestPasswordReset;
-export const resetPassword = authClient.resetPassword;

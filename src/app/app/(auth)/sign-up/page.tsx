@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { signIn, signUp } from '@/lib/auth-client';
 import OpenBioLogo from '@/public/openbio.png';
+import { useSignUp } from '@clerk/nextjs';
 import { Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -14,24 +14,135 @@ import { type SyntheticEvent, useState } from 'react';
 
 export default function SignUpPage() {
   const router = useRouter();
+  const { signUp, fetchStatus } = useSignUp();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [pendingVerification, setPendingVerification] = useState(false);
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+
+  const finalize = () =>
+    signUp.finalize({
+      navigate: ({ decorateUrl }) => {
+        const url = decorateUrl('/app');
+        if (url.startsWith('http')) {
+          window.location.href = url;
+        } else {
+          router.push(url);
+        }
+      },
+    });
 
   const handleSubmit = async (e: SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setLoading(true);
     setError('');
-    const result = await signUp.email({ name, email, password });
-    if (result.error) {
-      setError(result.error.message ?? 'Something went wrong');
-      setLoading(false);
+
+    const { error: createError } = await signUp.password({
+      emailAddress: email,
+      password,
+      firstName: name,
+    });
+    if (createError) {
+      setError(createError.message);
       return;
     }
-    router.push('/app');
+
+    if (signUp.status === 'complete') {
+      await finalize();
+      return;
+    }
+
+    const { error: sendError } = await signUp.verifications.sendEmailCode();
+    if (sendError) {
+      setError(sendError.message);
+      return;
+    }
+    setPendingVerification(true);
   };
+
+  const handleVerify = async (e: SyntheticEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError('');
+
+    const { error: verifyError } = await signUp.verifications.verifyEmailCode({
+      code,
+    });
+    if (verifyError) {
+      setError(verifyError.message);
+      return;
+    }
+
+    if (signUp.status === 'complete') {
+      await finalize();
+      return;
+    }
+
+    setError('Verification incomplete. Please try again.');
+  };
+
+  const signUpWith = (strategy: 'oauth_github' | 'oauth_google') =>
+    signUp.sso({
+      strategy,
+      redirectUrl: '/app',
+      redirectCallbackUrl: '/app/sso-callback',
+    });
+
+  const loading = fetchStatus === 'fetching';
+
+  if (pendingVerification) {
+    return (
+      <div className="w-full max-w-md animate-fade-up rounded-2xl border border-border/50 bg-card p-8 shadow-lg">
+        <div className="mb-8 flex flex-col items-center">
+          <Link href="/">
+            <Image src={OpenBioLogo} alt="OpenBio" width={48} height={48} />
+          </Link>
+          <h1 className="mt-4 font-cal text-2xl">Verify your email</h1>
+          <p className="mt-1 text-center text-muted-foreground text-sm">
+            Enter the code we sent to {email}
+          </p>
+        </div>
+        <form onSubmit={handleVerify} className="flex flex-col gap-y-5">
+          <div className="space-y-2">
+            <Label htmlFor="code">Verification code</Label>
+            <Input
+              id="code"
+              type="text"
+              inputMode="numeric"
+              placeholder="123456"
+              className="h-11 rounded-xl"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              required
+            />
+          </div>
+          {error && (
+            <p className="rounded-xl bg-destructive/10 px-3 py-2 text-destructive text-sm">
+              {error}
+            </p>
+          )}
+          <GradientButton
+            type="submit"
+            disabled={loading}
+            className="mt-1 w-full"
+          >
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              'Verify email'
+            )}
+          </GradientButton>
+        </form>
+        <button
+          type="button"
+          onClick={() => signUp.verifications.sendEmailCode()}
+          className="mt-6 w-full text-center text-muted-foreground text-sm hover:text-foreground"
+        >
+          Resend code
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-md animate-fade-up rounded-2xl border border-border/50 bg-card p-8 shadow-lg">
@@ -98,6 +209,8 @@ export default function SignUpPage() {
             'Create account'
           )}
         </GradientButton>
+        {/* Clerk bot protection renders its CAPTCHA widget here when required. */}
+        <div id="clerk-captcha" />
       </form>
       <div className="relative my-6">
         <div className="absolute inset-0 flex items-center">
@@ -114,9 +227,7 @@ export default function SignUpPage() {
           type="button"
           variant="outline"
           className="h-11 flex-1 gap-2 rounded-xl"
-          onClick={() =>
-            signIn.social({ provider: 'github', callbackURL: '/app' })
-          }
+          onClick={() => signUpWith('oauth_github')}
         >
           <svg
             viewBox="0 0 24 24"
@@ -133,9 +244,7 @@ export default function SignUpPage() {
           type="button"
           variant="outline"
           className="h-11 flex-1 gap-2 rounded-xl"
-          onClick={() =>
-            signIn.social({ provider: 'google', callbackURL: '/app' })
-          }
+          onClick={() => signUpWith('oauth_google')}
         >
           <svg
             viewBox="0 0 24 24"
