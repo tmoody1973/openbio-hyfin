@@ -1,4 +1,5 @@
-import { api } from '@/trpc/server';
+import { api } from '@convex/_generated/api';
+import { fetchQuery } from 'convex/nextjs';
 import { LayoutGrid } from 'lucide-react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -14,7 +15,7 @@ function stripHtml(html: string) {
 }
 
 export default async function ExplorePage() {
-  const { profiles } = await api.profileLink.listPublic({ limit: 40 });
+  const profiles = await fetchQuery(api.links.listPublic, { limit: 40 });
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12">
@@ -50,8 +51,8 @@ export default async function ExplorePage() {
 
             return (
               <Link
-                key={profile.id}
-                href={`/${profile.link}`}
+                key={profile._id}
+                href={`/${profile.slug}`}
                 className="group flex items-start gap-4 rounded-xl border border-border p-4 transition-all hover:border-primary hover:shadow-sm"
               >
                 {profile.image ? (
@@ -68,7 +69,7 @@ export default async function ExplorePage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-cal text-base">{profile.name}</p>
                   <p className="text-muted-foreground text-xs">
-                    @{profile.link}
+                    @{profile.slug}
                   </p>
                   {bio && (
                     <p className="mt-1 line-clamp-2 text-muted-foreground text-xs leading-relaxed">

@@ -1,8 +1,8 @@
 import { v } from 'convex/values';
 import {
+  type QueryCtx,
   internalMutation,
   mutation,
-  type QueryCtx,
   query,
 } from './_generated/server';
 
