@@ -48,7 +48,11 @@ export default function RootLayout({
   children: ReactNode;
 }) {
   return (
-    <ClerkProvider>
+    <ClerkProvider
+      signInFallbackRedirectUrl="/app"
+      signUpFallbackRedirectUrl="/app"
+      afterSignOutUrl="/"
+    >
       <html lang="en" suppressHydrationWarning>
         <body className={`${geist.variable} ${calSans.variable} font-sans`}>
           <Background />
