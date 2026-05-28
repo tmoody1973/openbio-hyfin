@@ -1,12 +1,11 @@
 'use server';
 
-import { auth } from '@/lib/auth';
-import { headers } from 'next/headers';
+import { auth } from '@clerk/nextjs/server';
 import { redirect } from 'next/navigation';
 
 export const claimLink = async (link: string) => {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) {
+  const { userId } = await auth();
+  if (!userId) {
     return redirect(
       `/app/sign-up?redirectUrl=/create-link?link=${link.toLowerCase()}`
     );

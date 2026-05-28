@@ -3,7 +3,8 @@
 import { claimLink } from '@/app/actions/claim-link';
 import { GradientButton } from '@/components/ui/gradient-button';
 import { useDebounce } from '@/hooks/use-debounce';
-import { api } from '@/trpc/react';
+import { api } from '@convex/_generated/api';
+import { useQuery } from 'convex/react';
 import { Check, Loader2, X } from 'lucide-react';
 import { useState } from 'react';
 
@@ -26,11 +27,11 @@ function StatusIcon({
 export default function ClaimLinkForm() {
   const [link, setLink] = useState('');
   const debouncedLink = useDebounce(link, 500);
-  const { data: available, isFetching } =
-    api.profileLink.linkAvailable.useQuery(
-      { link: debouncedLink },
-      { enabled: !!debouncedLink, staleTime: Number.POSITIVE_INFINITY }
-    );
+  const available = useQuery(
+    api.links.slugAvailable,
+    debouncedLink ? { slug: debouncedLink } : 'skip'
+  );
+  const isFetching = !!debouncedLink && available === undefined;
 
   const handleAction = () => {
     if (!debouncedLink || isFetching || !available) {

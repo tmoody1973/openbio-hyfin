@@ -1,12 +1,11 @@
 import ClaimLinkForm from '@/components/forms/claim-link';
-import { auth } from '@/lib/auth';
 import OpenBioLogo from '@/public/openbio.png';
-import { headers } from 'next/headers';
+import { auth } from '@clerk/nextjs/server';
 import Image from 'next/image';
 import Link from 'next/link';
 
 export default async function Page() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const { userId } = await auth();
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-4">
@@ -21,7 +20,7 @@ export default async function Page() {
           </p>
         </div>
         <ClaimLinkForm />
-        {!session && (
+        {!userId && (
           <p className="mt-6 text-center text-muted-foreground text-sm">
             Already have an account?{' '}
             <Link

@@ -7,7 +7,8 @@ import { GradientButton } from '@/components/ui/gradient-button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import OpenBioLogo from '@/public/openbio.png';
-import { api } from '@/trpc/react';
+import { api } from '@convex/_generated/api';
+import { useMutation } from 'convex/react';
 import { AtSign, Loader2, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -136,7 +137,7 @@ export default function Page() {
   const [socials, setSocials] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
 
-  const { mutateAsync: createLink } = api.profileLink.create.useMutation();
+  const createLink = useMutation(api.links.create);
 
   const handleSocialChange = (key: string, value: string) => {
     setSocials((prev) => ({ ...prev, [key]: value }));
@@ -151,17 +152,10 @@ export default function Page() {
     setLoading(true);
     try {
       await createLink({
-        link,
+        slug: link,
         name: name || undefined,
         bio: bio || undefined,
-        twitter: socials.twitter || undefined,
-        github: socials.github || undefined,
-        linkedin: socials.linkedin || undefined,
-        instagram: socials.instagram || undefined,
-        telegram: socials.telegram || undefined,
-        discord: socials.discord || undefined,
-        youtube: socials.youtube || undefined,
-        twitch: socials.twitch || undefined,
+        socials,
       });
       router.push(`/${link}`);
     } catch {
