@@ -20,7 +20,24 @@ function Identity() {
 
   return (
     <pre style={{ background: '#111', color: '#0f0', padding: 16 }}>
-      Convex sees: {JSON.stringify(identity, null, 2)}
+      Token identity: {JSON.stringify(identity, null, 2)}
+    </pre>
+  );
+}
+
+function SyncedUser() {
+  const user = useQuery(api.users.current);
+
+  if (user === undefined) {
+    return <p>Loading user record from Convex…</p>;
+  }
+
+  return (
+    <pre style={{ background: '#111', color: '#6cf', padding: 16 }}>
+      users.current (webhook-synced):{'\n'}
+      {user === null
+        ? '— no users doc yet (webhook not configured, or sign up a NEW account) —'
+        : JSON.stringify(user, null, 2)}
     </pre>
   );
 }
@@ -44,6 +61,7 @@ export default function ConvexTestPage() {
         <p>Signed in via Clerk.</p>
         <SignOutButton />
         <Identity />
+        <SyncedUser />
       </Authenticated>
     </div>
   );
