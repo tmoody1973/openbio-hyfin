@@ -272,6 +272,8 @@ export default function ActionBar() {
                     id: crypto.randomUUID(),
                     type: 'now-playing',
                     station: 'hyfin',
+                    size: { sm: '2x2', md: '2x2' },
+                    position: { sm: { x: 0, y: 0 }, md: { x: 0, y: 0 } },
                   })
                 }
               >
@@ -285,6 +287,8 @@ export default function ActionBar() {
                   addCard({
                     id: crypto.randomUUID(),
                     type: 'touring',
+                    size: { sm: '2x2', md: '4x2' },
+                    position: { sm: { x: 0, y: 0 }, md: { x: 0, y: 0 } },
                   })
                 }
               >
