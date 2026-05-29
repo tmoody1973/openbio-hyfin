@@ -35,7 +35,7 @@ export const env = createEnv({
   client: {
     NEXT_PUBLIC_URL: z.string(),
     NEXT_PUBLIC_CONVEX_URL: z.string().url(),
-    NEXT_PUBLIC_RM_PLAYLIST_CONVEX_URL: z.string().url(),
+    NEXT_PUBLIC_RM_PLAYLIST_CONVEX_URL: z.string().url().optional(),
     NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: z.string().min(1),
     NEXT_PUBLIC_CLERK_SIGN_IN_URL: z.string().optional(),
     NEXT_PUBLIC_CLERK_SIGN_UP_URL: z.string().optional(),

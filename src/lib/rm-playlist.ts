@@ -6,7 +6,12 @@ import { makeFunctionReference } from 'convex/server';
 export const RM_ORG_SLUG = 'radiomilwaukee';
 
 /** Stations the rm-playlist backend accepts. */
-export const RM_STATIONS = ['hyfin', '88nine', '414music', 'rhythmlab'] as const;
+export const RM_STATIONS = [
+  'hyfin',
+  '88nine',
+  '414music',
+  'rhythmlab',
+] as const;
 export type RmStationSlug = (typeof RM_STATIONS)[number];
 
 export const RM_STATION_LABEL: Record<RmStationSlug, string> = {
@@ -24,7 +29,11 @@ export const RM_STATION_LABEL: Record<RmStationSlug, string> = {
 let rmClient: ConvexReactClient | null = null;
 export function getRmPlaylistClient(): ConvexReactClient {
   if (rmClient === null) {
-    rmClient = new ConvexReactClient(env.NEXT_PUBLIC_RM_PLAYLIST_CONVEX_URL);
+    const url = env.NEXT_PUBLIC_RM_PLAYLIST_CONVEX_URL;
+    if (!url) {
+      throw new Error('NEXT_PUBLIC_RM_PLAYLIST_CONVEX_URL is not set');
+    }
+    rmClient = new ConvexReactClient(url);
   }
   return rmClient;
 }
