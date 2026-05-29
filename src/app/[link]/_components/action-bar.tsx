@@ -25,8 +25,10 @@ import {
   Music,
   Palette,
   Plus,
+  Radio,
   Redo2,
   Sparkles,
+  Ticket,
   Timer,
   Type,
   Undo2,
@@ -261,6 +263,33 @@ export default function ActionBar() {
               >
                 <Music size={14} className="shrink-0" />
                 Music
+              </button>
+              <button
+                type="button"
+                className={menuItemClass}
+                onClick={() =>
+                  addCard({
+                    id: crypto.randomUUID(),
+                    type: 'now-playing',
+                    station: 'hyfin',
+                  })
+                }
+              >
+                <Radio size={14} className="shrink-0" />
+                Now Playing
+              </button>
+              <button
+                type="button"
+                className={menuItemClass}
+                onClick={() =>
+                  addCard({
+                    id: crypto.randomUUID(),
+                    type: 'touring',
+                  })
+                }
+              >
+                <Ticket size={14} className="shrink-0" />
+                Coming to Town
               </button>
               {!profileLink?.bento.some((b) => b.type === 'views') && (
                 <button

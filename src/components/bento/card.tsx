@@ -15,6 +15,8 @@ const CalendarCard = dynamic(() => import('./calendar'), { ssr: false });
 const MusicCard = dynamic(() => import('./music'), { ssr: false });
 const WeatherCard = dynamic(() => import('./weather'), { ssr: false });
 const TwitterCard = dynamic(() => import('./twitter'), { ssr: false });
+const NowPlayingCard = dynamic(() => import('./now-playing'), { ssr: false });
+const TouringCard = dynamic(() => import('./touring'), { ssr: false });
 
 export default function BentoCard({
   bento,
@@ -71,6 +73,14 @@ export default function BentoCard({
 
   if (bento.type === 'views') {
     return <ViewsCard bento={bento} editable={editable} linkId={linkId} />;
+  }
+
+  if (bento.type === 'now-playing') {
+    return <NowPlayingCard bento={bento} editable={editable} />;
+  }
+
+  if (bento.type === 'touring') {
+    return <TouringCard bento={bento} editable={editable} />;
   }
 
   return null;
