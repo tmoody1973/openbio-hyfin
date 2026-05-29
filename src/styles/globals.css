@@ -154,8 +154,9 @@
 }
 
 /* Retro (neo-brutalist) theme: restyle every bento card surface.
-   react-grid-item is the grid wrapper; its direct child is the card root. */
-[data-theme="retro"] .react-grid-item > * {
+   The card root is the direct child of the .animate-fade-up wrapper inside
+   each grid item (.react-grid-item > div[key] > .animate-fade-up > cardRoot). */
+[data-theme="retro"] .react-grid-item .animate-fade-up > * {
   border-radius: var(--card-radius) !important;
   border-width: var(--card-border-width);
   border-color: var(--card-border-color);
