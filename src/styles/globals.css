@@ -152,3 +152,16 @@
     opacity: 1;
   }
 }
+
+/* Retro (neo-brutalist) theme: restyle every bento card surface.
+   react-grid-item is the grid wrapper; its direct child is the card root. */
+[data-theme="retro"] .react-grid-item > * {
+  border-radius: var(--card-radius) !important;
+  border-width: var(--card-border-width);
+  border-color: var(--card-border-color);
+  box-shadow: var(--card-shadow);
+}
+
+[data-theme="retro"] {
+  --radius: 0px;
+}

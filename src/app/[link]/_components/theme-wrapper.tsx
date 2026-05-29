@@ -1,6 +1,6 @@
 'use client';
 
-import { getThemePreset } from '@/lib/themes';
+import { getThemePreset, getThemeSurface } from '@/lib/themes';
 import { type CSSProperties, type ReactNode, useEffect } from 'react';
 
 export default function ThemeWrapper({
@@ -17,8 +17,15 @@ export default function ThemeWrapper({
   const theme = getThemePreset(themeName ?? 'default');
   const isDark = darkMode ?? false;
   const colors = isDark ? theme.colors.dark : theme.colors.light;
+  const surface = getThemeSurface(themeName ?? 'default');
 
-  const style: CSSProperties = { ...colors } as CSSProperties;
+  const style: CSSProperties = {
+    ...colors,
+    '--card-radius': surface.radius,
+    '--card-border-width': surface.borderWidth,
+    '--card-border-color': surface.borderColor,
+    '--card-shadow': surface.shadow,
+  } as CSSProperties;
 
   if (accentColor) {
     (style as Record<string, string>)['--primary'] = accentColor;
@@ -49,6 +56,7 @@ export default function ThemeWrapper({
 
   return (
     <div
+      data-theme={themeName ?? 'default'}
       className={`${isDark ? 'dark ' : ''}w-full bg-background text-foreground`}
       style={style}
     >
