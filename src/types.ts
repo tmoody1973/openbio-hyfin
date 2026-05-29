@@ -155,6 +155,26 @@ export const ViewsBentoSchema = z.object({
   position: PositionSchema,
 });
 
+export const NowPlayingBentoSchema = z.object({
+  id: z.string(),
+  type: z.literal('now-playing'),
+
+  station: z.enum(['hyfin', '88nine', '414music', 'rhythmlab']),
+
+  size: SizeSchema,
+  position: PositionSchema,
+});
+
+export const TouringBentoSchema = z.object({
+  id: z.string(),
+  type: z.literal('touring'),
+
+  limit: z.number().int().positive().max(20).optional(),
+
+  size: SizeSchema,
+  position: PositionSchema,
+});
+
 export const BentoSchema = LinkBentoSchema.or(NoteBentoSchema)
   .or(AssetBentoSchema)
   .or(MapBentoSchema)
@@ -165,7 +185,9 @@ export const BentoSchema = LinkBentoSchema.or(NoteBentoSchema)
   .or(TwitterBentoSchema)
   .or(MusicBentoSchema)
   .or(CalendarBentoSchema)
-  .or(ViewsBentoSchema);
+  .or(ViewsBentoSchema)
+  .or(NowPlayingBentoSchema)
+  .or(TouringBentoSchema);
 
 export const RESERVED_LINKS = [
   'sign-up',
