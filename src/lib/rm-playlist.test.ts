@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { parseCurrentPlay, parseTouringMatches } from './rm-playlist';
+import { parseCurrentPlay, parseTouringMatches } from './rm-playlist-parsers';
 
 test('parseCurrentPlay extracts the fields the card renders', () => {
   const raw = {

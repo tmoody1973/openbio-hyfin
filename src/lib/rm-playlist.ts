@@ -1,7 +1,6 @@
 import { env } from '@/env.mjs';
 import { ConvexReactClient } from 'convex/react';
 import { makeFunctionReference } from 'convex/server';
-import { z } from 'zod';
 
 /** Radio Milwaukee org slug — rm-playlist events queries are org-keyed. */
 export const RM_ORG_SLUG = 'radiomilwaukee';
@@ -51,50 +50,12 @@ export const rmQueries = {
   ),
 } as const;
 
-// ---------------------------------------------------------------------------
-// Boundary parsers — validate untrusted data returned by rm-playlist queries
-// ---------------------------------------------------------------------------
-
-const currentPlaySchema = z.object({
-  artist: z.string(),
-  title: z.string(),
-  album: z.string().nullish().transform((v) => v ?? null),
-  artworkUrl: z.string().nullish().transform((v) => v ?? null),
-});
-export type RmCurrentPlay = z.infer<typeof currentPlaySchema>;
-
-/** Validate `plays.currentByStation` output. Returns null when loading-empty or malformed. */
-export function parseCurrentPlay(raw: unknown): RmCurrentPlay | null {
-  if (raw === null || raw === undefined) {
-    return null;
-  }
-  const r = currentPlaySchema.safeParse(raw);
-  return r.success ? r.data : null;
-}
-
-const touringMatchSchema = z.object({
-  eventId: z.string(),
-  artistName: z.string(),
-  venueName: z.string(),
-  city: z.string(),
-  startsAtMs: z.number(),
-  dateOnly: z.boolean(),
-  ticketUrl: z.string().nullish().transform((v) => v ?? null),
-  imageUrl: z.string().nullish().transform((v) => v ?? null),
-});
-export type RmTouringMatch = z.infer<typeof touringMatchSchema>;
-
-/** Validate `events.upcomingFromRotation` output; drop malformed rows. */
-export function parseTouringMatches(raw: unknown): RmTouringMatch[] {
-  if (!Array.isArray(raw)) {
-    return [];
-  }
-  const out: RmTouringMatch[] = [];
-  for (const row of raw) {
-    const r = touringMatchSchema.safeParse(row);
-    if (r.success) {
-      out.push(r.data);
-    }
-  }
-  return out;
-}
+// Boundary parsers live in an env-free module so they run under plain
+// `bun test` (this file imports @/env.mjs). Re-exported here to keep the
+// existing `@/lib/rm-playlist` import surface intact.
+export {
+  parseCurrentPlay,
+  parseTouringMatches,
+  type RmCurrentPlay,
+  type RmTouringMatch,
+} from './rm-playlist-parsers';
