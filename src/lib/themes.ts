@@ -1,3 +1,10 @@
+export type ThemeSurface = {
+  radius: string;
+  borderWidth: string;
+  borderColor: string; // CSS color or var()
+  shadow: string;
+};
+
 export type ThemePreset = {
   name: string;
   label: string;
@@ -6,6 +13,15 @@ export type ThemePreset = {
     light: Record<string, string>;
     dark: Record<string, string>;
   };
+  surface?: ThemeSurface;
+};
+
+/** Reproduces today's look — applied to every theme that omits `surface`. */
+export const DEFAULT_SURFACE: ThemeSurface = {
+  radius: '1rem',
+  borderWidth: '1px',
+  borderColor: 'var(--border)',
+  shadow: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
 };
 
 export const THEME_PRESETS: ThemePreset[] = [
@@ -339,6 +355,45 @@ export const THEME_PRESETS: ThemePreset[] = [
       },
     },
   },
+  {
+    name: 'retro',
+    label: 'Retro',
+    pro: false,
+    colors: {
+      light: {
+        '--background': 'oklch(0.96 0.03 95)',
+        '--foreground': 'oklch(0.15 0 0)',
+        '--card': 'oklch(0.92 0.12 95)',
+        '--card-foreground': 'oklch(0.15 0 0)',
+        '--border': 'oklch(0.15 0 0)',
+        '--muted': 'oklch(0.88 0.04 95)',
+        '--muted-foreground': 'oklch(0.3 0 0)',
+        '--primary': 'oklch(0.15 0 0)',
+        '--primary-foreground': 'oklch(0.97 0.05 95)',
+        '--accent': 'oklch(0.72 0.18 25)',
+        '--accent-foreground': 'oklch(0.15 0 0)',
+      },
+      dark: {
+        '--background': 'oklch(0.18 0.02 95)',
+        '--foreground': 'oklch(0.97 0.02 95)',
+        '--card': 'oklch(0.28 0.08 95)',
+        '--card-foreground': 'oklch(0.97 0.02 95)',
+        '--border': 'oklch(0.97 0.02 95)',
+        '--muted': 'oklch(0.24 0.03 95)',
+        '--muted-foreground': 'oklch(0.75 0.02 95)',
+        '--primary': 'oklch(0.97 0.02 95)',
+        '--primary-foreground': 'oklch(0.18 0.02 95)',
+        '--accent': 'oklch(0.72 0.18 25)',
+        '--accent-foreground': 'oklch(0.15 0 0)',
+      },
+    },
+    surface: {
+      radius: '0px',
+      borderWidth: '3px',
+      borderColor: 'var(--border)',
+      shadow: '4px 4px 0 0 var(--border)',
+    },
+  },
 ];
 
 export function getThemePreset(name: string): ThemePreset {
@@ -347,4 +402,8 @@ export function getThemePreset(name: string): ThemePreset {
     return THEME_PRESETS[0] as ThemePreset;
   }
   return preset;
+}
+
+export function getThemeSurface(name: string): ThemeSurface {
+  return getThemePreset(name).surface ?? DEFAULT_SURFACE;
 }
